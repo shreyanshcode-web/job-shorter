@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -16,9 +18,27 @@ from app.seed import SEED_CANDIDATES
 
 app = FastAPI(title="Talent Intelligence API", version="1.0.0")
 
+
+def _build_allowed_origins() -> list[str]:
+    origins = [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ]
+    for env_key in ("FRONTEND_URL", "ALLOWED_ORIGINS"):
+        raw = os.getenv(env_key, "")
+        for origin in raw.split(","):
+            cleaned = origin.strip().rstrip("/")
+            if cleaned and cleaned not in origins:
+                origins.append(cleaned)
+    return origins
+
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_build_allowed_origins(),
+    allow_origin_regex=r"https://.*\.vercel\.app",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -27,9 +47,15 @@ app.add_middleware(
 pipeline = TalentIntelligencePipeline.create()
 
 
+@app.get("/")
+def root() -> dict[str, str]:
+    return {"service": "job-shorter-api", "status": "ok", "docs": "/docs"}
+
+
 @app.get("/health")
+@app.get("/api/health")
 def health() -> dict[str, str]:
-    return {"status": "ok"}
+    return {"status": "ok", "service": "job-shorter-api"}
 
 
 @app.get("/candidates", response_model=list[CandidateProfile])

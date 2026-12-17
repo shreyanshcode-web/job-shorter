@@ -15,7 +15,25 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+const RENDER_PRODUCTION_API_URL = "https://job-shorter-api.onrender.com";
+const LOCAL_API_URL = "http://localhost:8000";
+
+function getApiUrl(): string {
+  const configured = process.env.NEXT_PUBLIC_API_URL;
+  if (configured && configured.trim().length > 0) {
+    return configured.trim().replace(/\/+$/, "");
+  }
+  if (typeof window !== "undefined") {
+    const host = window.location.hostname;
+    if (host === "localhost" || host === "127.0.0.1") {
+      return LOCAL_API_URL;
+    }
+    return RENDER_PRODUCTION_API_URL;
+  }
+  return process.env.NODE_ENV === "production"
+    ? RENDER_PRODUCTION_API_URL
+    : LOCAL_API_URL;
+}
 
 const defaultJob = `Senior Data Scientist
 
@@ -141,7 +159,7 @@ export default function Page() {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch(`${API_URL}/rank`, {
+      const response = await fetch(`${getApiUrl()}/rank`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ job_description: jobDescription, top_k: 8 }),
@@ -163,7 +181,7 @@ export default function Page() {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch(`${API_URL}/copilot`, {
+      const response = await fetch(`${getApiUrl()}/copilot`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -192,7 +210,7 @@ export default function Page() {
             </div>
             <div>
               <h1 className="text-base font-semibold tracking-normal">Talent Intelligence</h1>
-              <p className="text-xs text-zinc-500">Semantic retrieval, graph inference, AI ranking</p>
+              <p className="text-xs text-zinc-500">Recruiting Console</p>
             </div>
           </div>
           <button
@@ -400,10 +418,7 @@ export default function Page() {
                 <div className="mx-auto flex h-12 w-12 items-center justify-center rounded bg-zinc-950 text-white">
                   <Search size={22} />
                 </div>
-                <h2 className="mt-4 text-lg font-semibold">Run a candidate match</h2>
-                <p className="mt-2 text-sm leading-6 text-zinc-500">
-                  Paste a job description, generate the hiring blueprint, retrieve candidates, and inspect ranked explanations.
-                </p>
+                <h2 className="mt-4 text-lg font-semibold">No rankings yet</h2>
               </div>
             </div>
           )}
